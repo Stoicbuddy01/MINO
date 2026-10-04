@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Globe, Users, Briefcase, CheckCircle2, ArrowLeft, TrendingUp, Layers } from 'lucide-react';
+import { Building2, Globe, ArrowLeft, TrendingUp, Layers } from 'lucide-react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 

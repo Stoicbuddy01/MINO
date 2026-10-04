@@ -404,17 +404,16 @@ export function ExperienceSection({ data, onChange, annotations, onJumpToSection
                           <span className="text-muted-foreground/60 select-none text-sm">•</span>
                         )}
                       </div>
-                      <div className="text-xs text-red-500 font-bold whitespace-nowrap pt-2">
-                        {annotation ? `Annotation Found: ${annotation.elementId}` : `No Annotation (ID: ${bullet._id})`}
+                      <div className="flex-1 min-w-0">
+                        <AutoResizingTextarea
+                          id={"bullet-" + index + "-" + bulletIdx}
+                          value={bullet.text || ''}
+                          onChange={(e) => handleBulletChange(index, bulletIdx, e.target.value)}
+                          onKeyDown={(e) => handleKeyDown(e, index, bulletIdx)}
+                          placeholder="Designed and implemented microservices scaling to 10M requests..."
+                          className={"w-full " + (annotation ? 'border-transparent bg-transparent focus:ring-0 focus:ring-offset-0 focus:bg-transparent shadow-none' : '')}
+                        />
                       </div>
-                      <AutoResizingTextarea
-                        id={"bullet-" + index + "-" + bulletIdx}
-                        value={bullet.text || ''}
-                        onChange={(e) => handleBulletChange(index, bulletIdx, e.target.value)}
-                        onKeyDown={(e) => handleKeyDown(e, index, bulletIdx)}
-                        placeholder="Designed and implemented microservices scaling to 10M requests..."
-                        className={annotation ? 'border-transparent bg-transparent focus:ring-0 focus:ring-offset-0 focus:bg-transparent shadow-none' : ''}
-                      />
                       {/* AI Sparkle trigger */}
                       <AIActionMenu
                         disabled={!bulletHasText}

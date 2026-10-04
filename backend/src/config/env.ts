@@ -17,7 +17,7 @@ export const validateEnv = () => {
   }
 
   const primary = (process.env.PRIMARY_AI_PROVIDER || 'groq').toLowerCase();
-  const fallback = (process.env.FALLBACK_AI_PROVIDER || 'gemini').toLowerCase();
+  const fallback = (process.env.FALLBACK_AI_PROVIDER || 'groq').toLowerCase();
 
   if (!VALID_PROVIDERS.has(primary)) {
     throw new Error(`Invalid PRIMARY_AI_PROVIDER: "${primary}". Must be one of: ${[...VALID_PROVIDERS].join(', ')}`);
@@ -56,6 +56,7 @@ export const env = {
 
   // AI Service
   AI_PROVIDER: process.env.AI_PROVIDER || 'groq',
+  GROQ_MODEL: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   GROQ_API_KEYS: (process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '')
     .split(',')
@@ -64,7 +65,7 @@ export const env = {
 
   // AI Provider Chain — primary attempts first, fallback on provider_error
   PRIMARY_AI_PROVIDER: (process.env.PRIMARY_AI_PROVIDER || 'groq').toLowerCase(),
-  FALLBACK_AI_PROVIDER: (process.env.FALLBACK_AI_PROVIDER || 'gemini').toLowerCase(),
+  FALLBACK_AI_PROVIDER: (process.env.FALLBACK_AI_PROVIDER || 'groq').toLowerCase(),
 
   // ATS Analysis Mode — controls the primary ATS engine
   // Values: 'ai' (default) | 'local'

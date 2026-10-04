@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Bell, Briefcase, Award, MessageSquare, CheckCircle2, Filter } from 'lucide-react';
+import { Bell, Briefcase, Award, MessageSquare, CheckCircle2 } from 'lucide-react';
 import axios from 'axios';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { SkeletonCard } from '../../shared/SkeletonCard';

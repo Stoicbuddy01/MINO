@@ -4,6 +4,7 @@ import { PDFParse } from 'pdf-parse';
 import mammoth from 'mammoth';
 import mongoose from 'mongoose';
 import { getAIProvider } from '../../ai/providers/ai-provider.factory';
+import { aiChainService } from '../../ai/services/ai-chain.service';
 
 export interface IParsedResume {
   personalInfo: {
@@ -816,8 +817,6 @@ export class ResumeParserService {
    * Uses the configured AI provider to enhance the locally parsed partial JSON using the raw extracted text.
    */
   public async enhanceWithAI(cleanText: string, partialResume: IParsedResume): Promise<any> {
-    const provider = getAIProvider();
-
     const prompt = `You are a production-grade ATS Resume Parser and Enhancer.
 
 ## INPUT DATA
@@ -917,7 +916,11 @@ Schema:
 Begin your response with '{' and output ONLY the valid JSON object.`;
 
     try {
-      return await provider.generateJSON(prompt, { temperature: 0.1 });
+      const { data } = await aiChainService.execute(
+        (provider) => provider.generateJSON(prompt, { temperature: 0.1 }),
+        { context: 'resume.enhance' }
+      );
+      return data;
     } catch (parseErr) {
       logger.error('Failed to parse AI Structured output JSON.', parseErr);
       throw new Error('AI returned invalid JSON structure');

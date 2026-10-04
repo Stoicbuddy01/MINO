@@ -1,21 +1,68 @@
 @import "tailwindcss";
 
+@plugin "tailwindcss-animate";
+
+@theme {
+  --color-background: var(--bg);
+  --color-foreground: var(--text-h);
+  --color-muted: var(--code-bg);
+  --color-muted-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--bg);
+  --color-border: var(--border);
+  --color-surface: var(--bg);
+  --color-surface-elevated: var(--code-bg);
+  --font-sans: var(--sans);
+  --font-heading: var(--heading);
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --font-num: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Global Brand Green #1DB954 */
+  --color-brand-green: #1DB954;
+  --color-emerald-50: #eefcf3;
+  --color-emerald-100: #d6f7e2;
+  --color-emerald-200: #b0eec8;
+  --color-emerald-300: #7be1a4;
+  --color-emerald-400: #1DB954;
+  --color-emerald-500: #1DB954;
+  --color-emerald-600: #179b45;
+  --color-emerald-700: #147b38;
+  --color-emerald-800: #13612f;
+  --color-emerald-900: #115029;
+  --color-emerald-950: #042d14;
+
+  --color-green-50: #eefcf3;
+  --color-green-100: #d6f7e2;
+  --color-green-200: #b0eec8;
+  --color-green-300: #7be1a4;
+  --color-green-400: #1DB954;
+  --color-green-500: #1DB954;
+  --color-green-600: #179b45;
+  --color-green-700: #147b38;
+  --color-green-800: #13612f;
+  --color-green-900: #115029;
+  --color-green-950: #042d14;
+}
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
+  --text: #4b5563;
+  --text-h: #000000;
+  --bg: #ffffff;
+  --border: #e5e7eb;
+  --code-bg: #f3f4f6;
+  --accent: #111827;
+  --accent-bg: rgba(17, 24, 39, 0.1);
+  --accent-border: rgba(17, 24, 39, 0.5);
+  --brand-green: #1DB954;
+  --brand-green-bg: rgba(29, 185, 84, 0.1);
+  --brand-green-border: rgba(29, 185, 84, 0.3);
+  --social-bg: rgba(243, 244, 246, 0.5);
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --sans: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --heading: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
@@ -34,17 +81,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
+    --text: #a1a1aa;
+    --text-h: #ffffff;
+    --bg: #09090b;
+    --border: #27272a;
+    --code-bg: #18181b;
+    --accent: #ffffff;
+    --accent-bg: rgba(255, 255, 255, 0.1);
+    --accent-border: rgba(255, 255, 255, 0.3);
+    --brand-green: #1DB954;
+    --brand-green-bg: rgba(29, 185, 84, 0.12);
+    --brand-green-border: rgba(29, 185, 84, 0.3);
+    --social-bg: rgba(24, 24, 27, 0.5);
     --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+      rgba(0, 0, 0, 0.5) 0 10px 15px -3px, rgba(0, 0, 0, 0.3) 0 4px 6px -2px;
   }
 
   #social .button-icon {
@@ -86,20 +136,22 @@ body {
 }
 
 /* Smooth input transitions */
-input, textarea {
+input,
+textarea {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-/* Custom hide scrollbars but keep functionality */
+/* Hide scrollbars */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-/* Smooth mount transition */
+/* Smooth mount */
 .fade-in-section {
   animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -109,6 +161,7 @@ input, textarea {
     opacity: 0;
     transform: translateY(4.5px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -116,7 +169,8 @@ input, textarea {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
@@ -126,20 +180,24 @@ h1 {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
+
   @media (max-width: 1024px) {
     font-size: 36px;
     margin: 20px 0;
   }
 }
+
 h2 {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
   margin: 0 0 8px;
+
   @media (max-width: 1024px) {
     font-size: 20px;
   }
 }
+
 p {
   margin: 0;
 }
@@ -157,4 +215,25 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+.glass-surface {
+  @apply bg-background/40 backdrop-blur-md;
+}
+
+/* Dedicated standard industry font for numbers and metrics */
+.font-num {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: "tnum" 1, "cv05" 1, "ss01" 1, "cv02" 1;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes progress {
+  from {
+    width: 0%;
+  }
+
+  to {
+    width: 100%;
+  }
 }

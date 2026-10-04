@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { optionalAuth } from '@domains/auth/middleware/auth.middleware';
+import { authenticate, optionalAuth } from '@domains/auth/middleware/auth.middleware';
 import { jobsV2Controller } from '../controllers/jobs-v2.controller';
 
 const router = Router();
@@ -15,10 +15,11 @@ router.get('/company/:id', jobsV2Controller.getCompanyOverview);
 router.get('/role/:id', jobsV2Controller.getRoleOverview);
 router.get('/:id/intelligence', jobsV2Controller.getJobIntelligence);
 router.get('/:id', jobsV2Controller.getJob);
-router.post('/:id/save', jobsV2Controller.saveJob);
-router.post('/:id/unsave', jobsV2Controller.unsaveJob);
-router.post('/:id/apply', jobsV2Controller.applyJob);
-router.post('/:id/auto-apply', jobsV2Controller.autoApplyJob);
+// Browsing jobs is public; changing a candidate's application state is not.
+router.post('/:id/save', authenticate, jobsV2Controller.saveJob);
+router.post('/:id/unsave', authenticate, jobsV2Controller.unsaveJob);
+router.post('/:id/apply', authenticate, jobsV2Controller.applyJob);
+router.post('/:id/auto-apply', authenticate, jobsV2Controller.autoApplyJob);
 
 export const jobsV2Routes = router;
 export default jobsV2Routes;

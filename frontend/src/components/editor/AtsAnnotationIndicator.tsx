@@ -8,13 +8,13 @@ interface AtsAnnotationIndicatorProps {
 const statusColors = {
   red: 'bg-red-500',
   yellow: 'bg-yellow-500',
-  green: 'bg-green-500',
+  green: 'bg-[#1DB954]',
 };
 
 const statusTextColors = {
   red: 'text-red-600',
   yellow: 'text-yellow-600',
-  green: 'text-green-600',
+  green: 'text-[#1DB954]',
 };
 
 export function AtsAnnotationIndicator({ annotation, onJumpToSection }: AtsAnnotationIndicatorProps) {

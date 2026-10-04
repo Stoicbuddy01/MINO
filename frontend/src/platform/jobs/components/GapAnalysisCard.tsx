@@ -1,6 +1,20 @@
 import React from 'react';
-import { Target, CheckCircle2, AlertCircle, BookOpen, Award, Sparkles } from 'lucide-react';
-import type { GapAnalysisResult } from '../../../../backend/src/domains/jobs-v2/types/jobs-v2.types';
+import { Target, CheckCircle2, AlertCircle, Award } from 'lucide-react';
+
+export interface GapAnalysisSkillItem {
+  skillName: string;
+  importance?: string;
+  relevanceScore?: number;
+}
+
+export interface GapAnalysisResult {
+  overallMatchPercentage: number;
+  atsPredictionScore: number;
+  matchingSkills: GapAnalysisSkillItem[];
+  missingSkills: GapAnalysisSkillItem[];
+  recommendedOAFormat?: string;
+  estimatedPreparationDays?: number;
+}
 
 interface GapAnalysisCardProps {
   gapAnalysis: GapAnalysisResult;
@@ -68,10 +82,10 @@ export const GapAnalysisCard: React.FC<GapAnalysisCardProps> = ({ gapAnalysis })
       <div className="p-4 rounded-2xl bg-slate-800/40 border border-slate-800/80 flex items-center justify-between text-xs">
         <div className="flex items-center gap-2 text-slate-300">
           <Award className="w-4 h-4 text-blue-400" />
-          <span><strong className="text-slate-100">Recommended OA Format:</strong> {gapAnalysis.recommendedOAFormat}</span>
+          <span><strong className="text-slate-100">Recommended OA Format:</strong> {gapAnalysis.recommendedOAFormat || 'Online Technical Assessment'}</span>
         </div>
         <span className="px-3 py-1 rounded-full bg-blue-600/20 text-blue-400 font-semibold text-[11px] border border-blue-500/30">
-          Est. Prep: {gapAnalysis.estimatedPreparationDays} Days
+          Est. Prep: {gapAnalysis.estimatedPreparationDays || 14} Days
         </span>
       </div>
     </div>

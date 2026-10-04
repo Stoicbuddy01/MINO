@@ -136,9 +136,10 @@ export class ApplicationWorkspaceService {
   public async transitionApplicationState(
     applicationId: string,
     nextState: ApplicationState,
-    notes?: string
+    notes?: string,
+    candidateId?: string
   ): Promise<ApplicationAggregate | null> {
-    const updated = await applicationService.transitionState(applicationId, nextState, notes);
+    const updated = await applicationService.transitionState(applicationId, nextState, notes, candidateId);
     if (!updated) return null;
 
     // Generate intelligent tasks on state change

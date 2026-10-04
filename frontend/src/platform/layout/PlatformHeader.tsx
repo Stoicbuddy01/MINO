@@ -1,62 +1,69 @@
 import React from 'react';
-import { Search, Bell, Command, User, Sparkles } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { User, Sparkles, Menu } from 'lucide-react';
 
-interface PlatformHeaderProps {
-  onOpenCommandCenter: () => void;
-  onOpenNotifications: () => void;
-}
+export const PlatformHeader: React.FC = () => {
+  const location = useLocation();
 
-export const PlatformHeader: React.FC<PlatformHeaderProps> = ({
-  onOpenCommandCenter,
-  onOpenNotifications,
-}) => {
+  // Create breadcrumbs based on route
+  const getBreadcrumbs = () => {
+    const path = location.pathname.split('/').filter(Boolean);
+    if (path.length === 0) return [{ label: 'Dashboard', path: '/dashboard', isLast: true }];
+    
+    return path.map((segment, index) => {
+      const isLast = index === path.length - 1;
+      const url = `/${path.slice(0, index + 1).join('/')}`;
+      const label = segment.charAt(0).toUpperCase() + segment.slice(1).replace('-', ' ');
+      return { label, path: url, isLast };
+    });
+  };
+
+  const breadcrumbs = getBreadcrumbs();
+
   return (
-    <header className="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-6 flex items-center justify-between">
-      {/* Search / Command Trigger */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onOpenCommandCenter}
-          className="flex items-center gap-3 px-4 py-2 text-sm text-slate-400 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 rounded-xl transition-all w-72 justify-between group"
-        >
-          <div className="flex items-center gap-2">
-            <Search className="w-4 h-4 text-slate-400 group-hover:text-blue-400 transition-colors" />
-            <span>Search or jump to...</span>
-          </div>
-          <kbd className="px-2 py-0.5 text-xs bg-slate-900 border border-slate-700 rounded text-slate-400 font-mono flex items-center gap-1">
-            <Command className="w-3 h-3" /> K
-          </kbd>
+    <header className="h-16 border-b border-border glass-surface sticky top-0 z-40 px-4 md:px-8 flex items-center justify-between">
+      {/* Mobile Menu & Breadcrumbs */}
+      <div className="flex items-center gap-4">
+        <button className="md:hidden p-2 -ml-2 rounded-lg text-muted-foreground hover:bg-surface-elevated hover:text-foreground transition-colors">
+          <Menu className="w-5 h-5" />
         </button>
+        
+        <div className="hidden sm:flex items-center gap-2 text-sm">
+          {breadcrumbs.map((bc, i) => (
+            <React.Fragment key={bc.path}>
+              {i > 0 && <span className="text-muted-foreground/50">/</span>}
+              {bc.isLast ? (
+                <span className="font-bold text-foreground">{bc.label}</span>
+              ) : (
+                <Link to={bc.path} className="font-medium text-muted-foreground hover:text-foreground transition-colors">
+                  {bc.label}
+                </Link>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
       </div>
 
       {/* Right Controls */}
       <div className="flex items-center gap-4">
         {/* AI OS Active Indicator */}
-        <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-medium">
-          <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-          <span>AI Career OS Active</span>
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold shadow-sm shadow-primary/5 tracking-wide uppercase">
+          <Sparkles className="w-3 h-3 animate-pulse" />
+          <span>Core AI Active</span>
         </div>
 
-        {/* Notifications Trigger */}
-        <button
-          onClick={onOpenNotifications}
-          className="p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-800 transition-all relative"
-          title="Notifications"
-        >
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-blue-500 animate-ping" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-blue-500" />
-        </button>
-
         {/* Candidate Profile Avatar */}
-        <a
-          href="/profile"
-          className="flex items-center gap-2 p-1.5 rounded-xl border border-slate-800 hover:bg-slate-800/80 transition-all"
+        <Link
+          to="/profile"
+          className="flex items-center gap-2 p-1 rounded-xl border border-border bg-surface-elevated hover:border-primary/50 hover:shadow-[0_0_15px_rgba(170,59,255,0.15)] transition-all group"
         >
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm">
+          <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary font-bold group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
             <User className="w-4 h-4" />
           </div>
-        </a>
+        </Link>
       </div>
     </header>
   );
 };
+
+export default PlatformHeader;

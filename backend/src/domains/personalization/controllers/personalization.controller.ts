@@ -43,4 +43,17 @@ export const personalizationController = {
       return sendError(res, 'INTERNAL_ERROR', err.message, 500);
     }
   },
+
+  /**
+   * PUT /api/personalization/context
+   */
+  async updateContext(req: AuthRequest, res: Response): Promise<any> {
+    try {
+      if (!req.user) return sendError(res, 'UNAUTHORIZED', 'Not authenticated', 401);
+      const updated = await personalizationService.updateCandidateContext(req.user.userId, req.body);
+      return sendSuccess(res, updated, 200, 'Candidate personalization context updated');
+    } catch (err: any) {
+      return sendError(res, 'INTERNAL_ERROR', err.message, 500);
+    }
+  },
 };

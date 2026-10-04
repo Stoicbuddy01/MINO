@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Plus, Users, Briefcase, ChevronRight, Layers } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 
@@ -51,15 +51,15 @@ export const RecruiterDashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
           <span className="text-xs text-slate-400 font-medium">Active Openings</span>
-          <p className="text-2xl font-extrabold text-slate-100">{jobs.length}</p>
+          <p className="text-2xl font-bold font-mono text-slate-100">{jobs.length}</p>
         </div>
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
           <span className="text-xs text-slate-400 font-medium">Total Applicants</span>
-          <p className="text-2xl font-extrabold text-blue-400">30</p>
+          <p className="text-2xl font-bold font-mono text-blue-400">30</p>
         </div>
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
           <span className="text-xs text-slate-400 font-medium">Hiring Conversion</span>
-          <p className="text-2xl font-extrabold text-emerald-400">24%</p>
+          <p className="text-2xl font-bold font-mono text-[#1DB954]">24%</p>
         </div>
       </div>
 

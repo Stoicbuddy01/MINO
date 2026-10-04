@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Check, ArrowRight, LayoutDashboard, Award, GraduationCap, Briefcase } from 'lucide-react';
+import { Sparkles, ArrowRight, LayoutDashboard, Award, GraduationCap, Briefcase } from 'lucide-react';
 
 interface WelcomeTourModalProps {
   isOpen: boolean;

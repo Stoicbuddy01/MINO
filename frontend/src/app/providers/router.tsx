@@ -1,65 +1,50 @@
-import type { RouteObject } from 'react-router-dom';
 import { createBrowserRouter } from 'react-router-dom';
-import RootLayout from '../layouts/RootLayout';
-import ProtectedRoute from '@routes/ProtectedRoute';
-import AuthLayout from '@layouts/AuthLayout';
-import NotFound from '@pages/not-found';
-import RootRedirect from '@routes/RootRedirect';
-import PlatformLayout from '../../platform/layout/PlatformLayout';
-import { PlatformDashboard } from '../../platform/dashboard/PlatformDashboard';
-import OnboardingGate from '../../routes/OnboardingGate';
-import OnboardingWizardPage from '../../platform/onboarding/OnboardingWizardPage';
-import JobsHomePage from '../../platform/jobs/pages/JobsHomePage';
-import JobDetailPage from '../../platform/jobs/pages/JobDetailPage';
-import CompanyDetailPage from '../../platform/jobs/pages/CompanyDetailPage';
-import RoleDetailPage from '../../platform/jobs/pages/RoleDetailPage';
-import AutoApplyDashboardPage from '../../platform/auto-apply/pages/AutoApplyDashboardPage';
+import type { RouteObject } from 'react-router-dom';
+import { RootLayout } from '@/app/layouts/RootLayout';
+import { ProtectedRoute } from '@/routes/ProtectedRoute';
+import { AuthLayout } from '@layouts/AuthLayout';
 
-import AICoachPage from '../../platform/ai-coach/pages/AICoachPage';
-import OACatalogPage from '../../platform/oa-platform/pages/OACatalogPage';
-import OAPlayerPage from '../../platform/oa-platform/pages/OAPlayerPage';
-import OAResultPage from '../../platform/oa-platform/pages/OAResultPage';
-import RecruiterDashboardPage from '../../platform/recruiter/pages/RecruiterDashboardPage';
-import RecruiterPipelinePage from '../../platform/recruiter/pages/RecruiterPipelinePage';
-import CreateJobPage from '../../platform/recruiter/pages/CreateJobPage';
-import AdminDashboardPage from '../../platform/admin/pages/AdminDashboardPage';
-import FeatureFlagsPage from '../../platform/admin/pages/FeatureFlagsPage';
-import AIOperationsPage from '../../platform/admin/pages/AIOperationsPage';
-import JobIngestionDashboardPage from '../../platform/admin/pages/JobIngestionDashboardPage';
-import ApplicationTrackerPage from '../../platform/applications/pages/ApplicationTrackerPage';
-import CandidateProfilePage from '../../platform/profile/pages/CandidateProfilePage';
-import NotificationsPage from '../../platform/notifications/pages/NotificationsPage';
+import LoginPage from '@pages/auth/login';
+import PlatformLayout from '@/platform/layout/PlatformLayout';
+import { PlatformDashboard } from '@/platform/dashboard/PlatformDashboard';
+import { JobsHomePage } from '@/platform/jobs/pages/JobsHomePage';
+import { JobDetailPage } from '@/platform/jobs/pages/JobDetailPage';
+import { ApplicationTrackerPage } from '@/platform/applications/pages/ApplicationTrackerPage';
+import { CandidateProfilePage } from '@/platform/profile/pages/CandidateProfilePage';
+import { LandingPage } from '@/pages/public/LandingPage';
 
-// Platform Hub imports
-import LearningPlatformPage from '../../platform/pages/LearningPlatformPage';
-import InterviewIntelligencePage from '../../platform/pages/InterviewIntelligencePage';
-import CareerCopilotHubPage from '../../platform/pages/CareerCopilotHubPage';
-import CompanyIntelligencePage from '../../platform/pages/CompanyIntelligencePage';
-import OfferIntelligencePage from '../../platform/pages/OfferIntelligencePage';
+// A minimal generic not found component just in case
+const NotFound = () => (
+  <div className="flex h-screen w-full items-center justify-center bg-background text-foreground flex-col gap-4">
+    <h1 className="text-4xl font-extrabold tracking-tight">404</h1>
+    <p className="text-muted-foreground">This page does not exist or has been removed.</p>
+    <a href="/dashboard" className="px-4 py-2 bg-primary text-primary-foreground rounded-xl font-bold mt-4">Go to Dashboard</a>
+  </div>
+);
 
 const publicRoutes: RouteObject[] = [
   {
     path: '/',
-    element: <RootRedirect />,
+    element: <LandingPage />,
   },
   {
-    path: '/auth',
     element: <AuthLayout />,
     children: [
       {
-        path: 'login',
-        lazy: async () => {
-          const { default: LoginPage } = await import('@pages/auth/login');
-          return { Component: LoginPage };
-        },
+        path: '/login',
+        element: <LoginPage />,
       },
       {
-        path: 'callback',
-        lazy: async () => {
-          return {
-            Component: () => <div>Authenticating...</div>,
-          };
-        },
+        path: '/auth/login',
+        element: <LoginPage />,
+      },
+      {
+        path: '/signup',
+        element: <LoginPage />,
+      },
+      {
+        path: '/auth/signup',
+        element: <LoginPage />,
       },
     ],
   },
@@ -67,20 +52,10 @@ const publicRoutes: RouteObject[] = [
 
 const protectedRoutes: RouteObject[] = [
   {
-    path: '/onboarding',
-    element: (
-      <ProtectedRoute>
-        <OnboardingWizardPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
     path: '/dashboard',
     element: (
       <ProtectedRoute>
-        <OnboardingGate>
-          <PlatformLayout />
-        </OnboardingGate>
+        <PlatformLayout />
       </ProtectedRoute>
     ),
     children: [
@@ -109,48 +84,6 @@ const protectedRoutes: RouteObject[] = [
     ],
   },
   {
-    path: '/company/:id',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <CompanyDetailPage />,
-      },
-    ],
-  },
-  {
-    path: '/role/:id',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <RoleDetailPage />,
-      },
-    ],
-  },
-  {
-    path: '/auto-apply',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <AutoApplyDashboardPage />,
-      },
-    ],
-  },
-  {
     path: '/applications',
     element: (
       <ProtectedRoute>
@@ -162,6 +95,11 @@ const protectedRoutes: RouteObject[] = [
         index: true,
         element: <ApplicationTrackerPage />,
       },
+      // Assuming application details might be loaded as a sub-route or drawer, but we map it just in case
+      {
+        path: ':id',
+        element: <ApplicationTrackerPage />,
+      }
     ],
   },
   {
@@ -178,182 +116,6 @@ const protectedRoutes: RouteObject[] = [
       },
     ],
   },
-  {
-    path: '/notifications',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <NotificationsPage />,
-      },
-    ],
-  },
-  {
-    path: '/ai-coach',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <AICoachPage />,
-      },
-    ],
-  },
-  {
-    path: '/oa-platform',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <OACatalogPage />,
-      },
-      {
-        path: 'player/:id',
-        element: <OAPlayerPage />,
-      },
-      {
-        path: 'results/:id',
-        element: <OAResultPage />,
-      },
-    ],
-  },
-  {
-    path: '/recruiter',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <RecruiterDashboardPage />,
-      },
-      {
-        path: 'pipeline/:jobId',
-        element: <RecruiterPipelinePage />,
-      },
-      {
-        path: 'jobs/create',
-        element: <CreateJobPage />,
-      },
-    ],
-  },
-  {
-    path: '/admin',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <AdminDashboardPage />,
-      },
-      {
-        path: 'feature-flags',
-        element: <FeatureFlagsPage />,
-      },
-      {
-        path: 'ai-ops',
-        element: <AIOperationsPage />,
-      },
-      {
-        path: 'job-ingestion',
-        element: <JobIngestionDashboardPage />,
-      },
-    ],
-  },
-
-  // ═══════════════════════════════════════════════════════════════
-  // Core Platform Hub Routes
-  // ═══════════════════════════════════════════════════════════════
-  {
-    path: '/learning',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <LearningPlatformPage />,
-      },
-    ],
-  },
-  {
-    path: '/interview-intelligence',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <InterviewIntelligencePage />,
-      },
-    ],
-  },
-  {
-    path: '/copilot',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <CareerCopilotHubPage />,
-      },
-    ],
-  },
-  {
-    path: '/company-intelligence',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <CompanyIntelligencePage />,
-      },
-    ],
-  },
-  {
-    path: '/offers',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <OfferIntelligencePage />,
-      },
-    ],
-  },
-
-  // ═══════════════════════════════════════════════════════════════
-  // Legacy & Utility Routes
-  // ═══════════════════════════════════════════════════════════════
   {
     path: '/resumes',
     element: (
@@ -375,71 +137,6 @@ const protectedRoutes: RouteObject[] = [
           const { default: ResumeEditor } = await import('@pages/resumes/ResumeEditor');
           return { Component: ResumeEditor };
         },
-      },
-    ],
-  },
-  {
-    path: '/career-gap',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        lazy: async () => {
-          const { default: CareerGapAnalyzer } = await import('@pages/career-gap/CareerGapAnalyzer');
-          return { Component: CareerGapAnalyzer };
-        },
-      },
-    ],
-  },
-  {
-    path: '/interview-prep',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        lazy: async () => {
-          const { default: InterviewPrep } = await import('@pages/interview-prep/InterviewPrep');
-          return { Component: InterviewPrep };
-        },
-      },
-    ],
-  },
-  {
-    path: '/dsa-prep',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        lazy: async () => {
-          const { default: DSAPrep } = await import('@pages/dsa-prep/DSAPrep');
-          return { Component: DSAPrep };
-        },
-      },
-    ],
-  },
-  {
-    path: '/intelligence',
-    element: (
-      <ProtectedRoute>
-        <PlatformLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <LearningPlatformPage />,
       },
     ],
   },

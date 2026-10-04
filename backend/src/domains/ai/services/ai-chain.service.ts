@@ -29,7 +29,7 @@ const PROVIDER_ERROR_CODES = new Set([
   'UND_ERR_CONNECT_TIMEOUT',
 ]);
 
-const PROVIDER_ERROR_STATUS_CODES = new Set([429, 503, 504, 408, 502]);
+const PROVIDER_ERROR_STATUS_CODES = new Set([401, 403, 404, 408, 429, 502, 503, 504]);
 
 export function classifyFailure(error: any): FailureType {
   // Explicit provider codes
@@ -115,7 +115,7 @@ export class AIChainService {
 
   constructor() {
     this.primaryName = (env.PRIMARY_AI_PROVIDER || 'groq').toLowerCase();
-    this.fallbackName = (env.FALLBACK_AI_PROVIDER || 'gemini').toLowerCase();
+    this.fallbackName = (env.FALLBACK_AI_PROVIDER || 'groq').toLowerCase();
   }
 
   /**
@@ -177,6 +177,10 @@ export class AIChainService {
     }
 
     // ── Attempt Fallback ─────────────────────────────────────────────────────
+    if (this.fallbackName === this.primaryName) {
+      throw new AIProviderUnavailableError(primary.name, null, primaryError);
+    }
+
     const fallback = getProviderByName(this.fallbackName);
 
     logger.warn('[AI Provider Chain] Falling back to secondary provider', {

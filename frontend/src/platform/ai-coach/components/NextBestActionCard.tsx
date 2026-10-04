@@ -1,7 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ArrowRight, Zap, Target, BookOpen, Award } from 'lucide-react';
-import type { CandidateActionItem } from '../../../../backend/src/domains/ai-coach/types/ai-coach.types';
+import { ArrowRight, Zap } from 'lucide-react';
+
+export interface CandidateActionItem {
+  id?: string;
+  title: string;
+  description: string;
+  targetUrl: string;
+  priorityScore: number;
+  reason: string;
+}
 
 interface NextBestActionCardProps {
   action: CandidateActionItem;

@@ -1,12 +1,11 @@
 import type { AIProvider } from '../providers/ai-provider.interface';
 import { groqProvider } from '../providers/groq.provider';
-import { geminiProvider } from '../providers/gemini.provider';
 import type { GenerationOptions, GenerationResult } from '../types/ai.types';
 import crypto from 'crypto';
 import { logger } from '@shared/logger';
 
 export class AIGateway {
-  private providers: AIProvider[] = [groqProvider, geminiProvider];
+  private providers: AIProvider[] = [groqProvider];
   private cache = new Map<string, GenerationResult>();
 
   private computeHash(prompt: string, options?: GenerationOptions): string {

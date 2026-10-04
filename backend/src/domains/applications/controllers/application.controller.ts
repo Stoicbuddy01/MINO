@@ -80,7 +80,7 @@ export const applicationController = {
   async getApplicationDetails(req: AuthRequest, res: Response): Promise<any> {
     try {
       const id = req.params.id as string;
-      const app = await applicationService.getApplicationById(id);
+      const app = await applicationService.getApplicationById(id, req.user!.userId);
       if (!app) return sendError(res, 'NOT_FOUND', 'Application not found', 404);
       return sendSuccess(res, app, 200, 'Application details retrieved');
     } catch (err: any) {
@@ -101,7 +101,7 @@ export const applicationController = {
         return sendError(res, 'BAD_REQUEST', 'Missing target nextState or status parameter', 400);
       }
 
-      const updated = await applicationWorkspaceService.transitionApplicationState(id, targetState, notes);
+      const updated = await applicationWorkspaceService.transitionApplicationState(id, targetState, notes, req.user!.userId);
       if (!updated) return sendError(res, 'NOT_FOUND', 'Application not found', 404);
 
       return sendSuccess(res, updated, 200, 'Application status updated & timeline recorded');
@@ -122,7 +122,7 @@ export const applicationController = {
         return sendError(res, 'BAD_REQUEST', 'Note content cannot be empty', 400);
       }
 
-      const updated = await applicationService.addNote(id, author || 'CANDIDATE', content);
+      const updated = await applicationService.addNote(id, author || 'CANDIDATE', content, req.user!.userId);
       if (!updated) return sendError(res, 'NOT_FOUND', 'Application not found', 404);
 
       return sendSuccess(res, updated, 200, 'Note added to application');
@@ -141,12 +141,12 @@ export const applicationController = {
 
       if (taskId) {
         // Toggle task completion
-        const updated = await applicationService.toggleTaskCompletion(id, taskId);
+        const updated = await applicationService.toggleTaskCompletion(id, taskId, req.user!.userId);
         if (!updated) return sendError(res, 'NOT_FOUND', 'Application or Task not found', 404);
         return sendSuccess(res, updated, 200, 'Task completion status toggled');
       } else if (title) {
         // Add new task
-        const updated = await applicationService.addTask(id, title, priority || 'MEDIUM', dueDate);
+        const updated = await applicationService.addTask(id, title, priority || 'MEDIUM', dueDate, req.user!.userId);
         if (!updated) return sendError(res, 'NOT_FOUND', 'Application not found', 404);
         return sendSuccess(res, updated, 200, 'Task added to application');
       } else {

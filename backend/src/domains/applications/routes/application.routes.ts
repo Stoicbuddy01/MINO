@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { optionalAuth } from '@domains/auth/middleware/auth.middleware';
+import { authenticate } from '@domains/auth/middleware/auth.middleware';
 import { applicationController } from '../controllers/application.controller';
 
 const router = Router();
 
-router.use(optionalAuth);
+// Applications are private candidate data and must never be served to guests.
+router.use(authenticate);
 
 // Workspace & Dashboard Endpoints
 router.get('/workspace', applicationController.getWorkspace);

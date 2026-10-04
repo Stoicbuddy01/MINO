@@ -3,6 +3,7 @@ import { AuthRequest } from '@domains/auth/middleware/auth.middleware';
 import { aiService } from '../services/ai.service';
 import { improveBulletSchema } from '../validators/ai.validator';
 import { sendError } from '@shared/apiResponse';
+import { env } from '@config/env';
 
 export const aiController = {
   async improveBullet(req: AuthRequest, res: Response) {
@@ -44,7 +45,13 @@ export const aiController = {
 
       // Map error message patterns to HTTP status codes
       if (statusCode === 500) {
-        if (msg.includes('429') || msg.includes('quota') || msg.includes('resource_exhausted') || error.code === 'AI_RATE_LIMIT_EXCEEDED') {
+        if (
+          msg.includes('429') ||
+          msg.includes('quota') ||
+          msg.includes('resource_exhausted') ||
+          error.code === 'AI_RATE_LIMIT_EXCEEDED' ||
+          error.code === 'AI_APP_DAILY_LIMIT_EXCEEDED'
+        ) {
           statusCode = 429;
         } else if (msg.includes('401') || msg.includes('api key') || msg.includes('unauthorized') || msg.includes('authentication')) {
           statusCode = 401;
@@ -56,7 +63,19 @@ export const aiController = {
       }
 
       if (statusCode === 429) {
-        return sendError(res, 'AI_RATE_LIMIT_EXCEEDED', 'Daily AI quota exhausted. Please try again later.', 429);
+        if (error.code === 'AI_APP_DAILY_LIMIT_EXCEEDED') {
+          return sendError(
+            res,
+            'AI_APP_DAILY_LIMIT_EXCEEDED',
+            `You have reached the app limit of ${env.AI_REWRITE_DAILY_LIMIT} AI rewrites for today. Please try again tomorrow.`,
+            429
+          );
+        }
+
+        const providerMessage = error.message && !/daily ai quota exhausted/i.test(error.message)
+          ? error.message
+          : 'The AI provider is temporarily rate-limited. Please try again in a few moments.';
+        return sendError(res, 'AI_RATE_LIMIT_EXCEEDED', providerMessage, 429);
       }
 
       let userMessage = 'Unable to improve this content right now. Please try again.';

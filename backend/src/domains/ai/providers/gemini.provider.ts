@@ -22,7 +22,15 @@ export class GeminiProvider implements AIProvider {
       temperature: options?.temperature,
       responseMimeType: 'application/json',
     });
-    return JSON.parse(rawText);
+    try {
+      return JSON.parse(rawText);
+    } catch (error) {
+      const parseError = new Error('Gemini returned an invalid JSON response');
+      (parseError as any).code = 'PROVIDER_INVALID_RESPONSE';
+      (parseError as any).statusCode = 502;
+      (parseError as any).cause = error;
+      throw parseError;
+    }
   }
 
   private async fetchFromGemini(prompt: string, generationConfig: any): Promise<string> {

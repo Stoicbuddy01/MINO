@@ -1,10 +1,11 @@
 import Groq from 'groq-sdk';
 import { AIProvider } from './ai-provider.interface';
 import { logger } from '@shared/logger';
+import { env } from '@config/env';
 
 export class GroqProvider implements AIProvider {
   public readonly name = 'groq';
-  public readonly model = 'llama-3.3-70b-versatile';
+  public readonly model = env.GROQ_MODEL;
   
   private apiKeys: string[];
   
@@ -65,7 +66,7 @@ export class GroqProvider implements AIProvider {
 
   private shouldFailover(error: any): boolean {
     const status = error.status ?? error.statusCode;
-    if (status === 429 || status >= 500) return true;
+    if (status === 401 || status === 403 || status === 404 || status === 429 || status >= 500) return true;
     if (error.name === 'RateLimitError' || error.name === 'APITimeoutError' || error.name === 'AbortError') return true;
     if (error.code && /^(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ECONNRESET)$/.test(error.code)) return true;
     const msg = error.message || '';
@@ -157,11 +158,22 @@ export class GroqProvider implements AIProvider {
       if (!text) {
         throw new Error('No JSON returned by Groq API');
       }
-      return JSON.parse(text);
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        const parseError = new Error('Groq returned an invalid JSON response');
+        (parseError as any).code = 'PROVIDER_INVALID_RESPONSE';
+        (parseError as any).statusCode = 502;
+        (parseError as any).cause = error;
+        throw parseError;
+      }
     });
   }
 
   private handleError(error: any): never {
+    if (!error) {
+      throw new Error('Groq API request failed without an error response');
+    }
     if (error.name === 'APITimeoutError') {
       const err = new Error('AI service request timed out. Please try again in a few moments.');
       (err as any).statusCode = 504;
@@ -176,7 +188,12 @@ export class GroqProvider implements AIProvider {
       error.statusCode = 429;
       error.status = 429;
       error.code = 'AI_RATE_LIMIT_EXCEEDED';
-      error.message = 'Daily AI quota exhausted. Please try again later.';
+      const originalMessage = error.message || '';
+      const isDailyLimit = /per.?day|daily|day.?limit|monthly|billing/i.test(originalMessage);
+      error.isDailyLimit = isDailyLimit;
+      error.message = isDailyLimit
+        ? 'Groq daily quota exhausted. Please try again later.'
+        : 'Groq rate limit reached (tokens or requests per minute). Please try again in a few moments.';
     }
     throw error;
   }

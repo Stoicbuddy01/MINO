@@ -1,6 +1,7 @@
 import type { AIProvider } from './ai-provider.interface';
 import type { GenerationOptions, GenerationResult } from '../types/ai.types';
 import Groq from 'groq-sdk';
+import { env } from '@config/env';
 
 export class GroqProvider implements AIProvider {
   public id = 'groq';
@@ -8,7 +9,10 @@ export class GroqProvider implements AIProvider {
   private groqClient: Groq | null = null;
 
   constructor() {
-    const apiKey = process.env.GROQ_API_KEY;
+    const apiKey = (process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '')
+      .split(',')
+      .map((key) => key.trim())
+      .find(Boolean);
     if (apiKey) {
       this.groqClient = new Groq({ apiKey });
     }
@@ -24,7 +28,7 @@ export class GroqProvider implements AIProvider {
       throw new Error('Groq provider is not initialized (missing GROQ_API_KEY)');
     }
 
-    const model = options?.model || 'llama-3.3-70b-versatile';
+    const model = options?.model || env.GROQ_MODEL;
     const completion = await this.groqClient.chat.completions.create({
       messages: [
         ...(options?.systemPrompt ? [{ role: 'system' as const, content: options.systemPrompt }] : []),

@@ -1,15 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Search, Filter, Briefcase, MapPin, DollarSign, Wifi, X, RefreshCw, Activity, Check, Sparkles, SlidersHorizontal, ChevronRight, Compass } from 'lucide-react';
+import { Search, Filter, Briefcase, X, RefreshCw, Activity, Sparkles, SlidersHorizontal, Compass } from 'lucide-react';
 import { JobCard } from '../components/JobCard';
-import { usePersonalizationContext } from '../../personalization/hooks/usePersonalizationContext';
 import { SkeletonGrid } from '../../shared/SkeletonCard';
 import { EmptyState } from '../../shared/EmptyState';
-import axios from 'axios';
+import { api } from '@services/api';
 
 type SortOption = 'match' | 'date' | 'salary' | 'company';
 
 export const JobsHomePage: React.FC = () => {
-  const { context } = usePersonalizationContext();
   const [jobs, setJobs] = useState<any[]>([]);
   const [totalJobs, setTotalJobs] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -40,7 +38,7 @@ export const JobsHomePage: React.FC = () => {
     const t = setTimeout(() => {
       setDebouncedQuery(searchQuery);
       if (searchQuery.trim().length >= 2) {
-        axios.get(`/api/jobs-v2/suggestions?q=${encodeURIComponent(searchQuery)}`)
+        api.get(`/jobs-v2/suggestions?q=${encodeURIComponent(searchQuery)}`)
           .then((res) => setSuggestions(res.data?.data || []))
           .catch(() => setSuggestions([]));
       } else {
@@ -53,7 +51,6 @@ export const JobsHomePage: React.FC = () => {
   const fetchJobs = useCallback(async () => {
     setIsLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const params: Record<string, string> = {
         page: String(page),
         limit: '12',
@@ -66,11 +63,7 @@ export const JobsHomePage: React.FC = () => {
       if (employmentType) params.employmentType = employmentType;
       if (experienceLevel) params.experienceLevel = experienceLevel;
 
-      const res = await axios.get('/api/jobs-v2/feed', {
-        headers: { Authorization: `Bearer ${token}` },
-        params,
-      });
-
+      const res = await api.get('/jobs-v2/feed', { params });
       const data = res.data?.data;
       const jobList = data?.jobs ?? data ?? [];
       setJobs(jobList);
@@ -89,10 +82,7 @@ export const JobsHomePage: React.FC = () => {
 
   const fetchObservability = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get('/api/jobs-v2/observability', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await api.get('/jobs-v2/observability');
       setMetrics(res.data?.data);
       setShowMetrics(true);
     } catch (err) {
@@ -123,169 +113,152 @@ export const JobsHomePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-8 animate-in fade-in duration-500 max-w-7xl mx-auto">
       {/* Top Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 font-mono text-[10px] font-bold tracking-wider uppercase border border-blue-500/20 flex items-center gap-1">
-              <Compass className="w-3 h-3 text-blue-400" />
+          <div className="flex items-center gap-2 mb-2 flex-wrap">
+            <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-mono text-[10px] font-bold tracking-wider uppercase border border-primary/20 flex items-center gap-1 shadow-sm">
+              <Compass className="w-3 h-3 text-primary" />
               Real-Time AI Job Discovery
             </span>
-            {context?.targetRole?.roleName && (
-              <span className="text-xs text-slate-400">
-                → Matched to <strong className="text-slate-200">{context.targetRole.roleName}</strong>
-              </span>
-            )}
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-100 tracking-tight">Jobs Intelligence Platform</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            {isLoading ? 'Executing semantic search across live job providers...' : `Showing ${totalJobs} verified active positions`}
+          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight font-heading">Jobs Intelligence</h1>
+          <p className="text-sm text-muted-foreground mt-2 font-medium max-w-xl">
+            {isLoading ? 'Executing semantic search across live job providers...' : `Showing ${totalJobs} verified active positions matched to your profile.`}
           </p>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <button
             onClick={fetchObservability}
-            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white flex items-center gap-1.5 transition-all"
-            title="View Observability Metrics"
+            className="p-2.5 rounded-xl bg-surface-elevated text-muted-foreground hover:text-foreground hover:bg-muted border border-border transition-all shadow-sm group"
+            title="View Search Observability Metrics"
           >
-            <Activity className="w-4 h-4 text-emerald-400" />
-            <span>Metrics</span>
+            <Activity className="w-4 h-4 group-hover:text-primary transition-colors" />
           </button>
-          <button
-            onClick={() => fetchJobs()}
-            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition-all"
-            title="Refresh Listings"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-blue-400' : ''}`} />
-          </button>
-        </div>
-      </div>
-
-      {/* Main Search Bar & Quick Tags */}
-      <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
-        <div className="flex flex-col md:flex-row gap-3">
-          {/* Query Input with Autocomplete */}
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
-            <input
-              type="text"
-              placeholder="Search ANY technology role (e.g., MERN, Rust, AI Engineer, Cyber Security, Prompt Engineer)..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-8 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500/60 transition-all"
-            />
-            {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-3 text-slate-500 hover:text-slate-300">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-
-            {/* Suggestions Dropdown */}
-            {suggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-800 rounded-xl shadow-xl z-20 overflow-hidden">
-                {suggestions.map((item) => (
-                  <button
-                    key={item}
-                    onClick={() => handleSearchExecute(item)}
-                    className="w-full px-4 py-2 text-left text-xs text-slate-300 hover:bg-slate-800 hover:text-blue-400 flex items-center justify-between transition-colors"
-                  >
-                    <span>{item}</span>
-                    <ChevronRight className="w-3 h-3 text-slate-600" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Location Input */}
-          <div className="relative md:w-56">
-            <MapPin className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
-            <input
-              type="text"
-              placeholder="City, region or Remote..."
-              value={locationQuery}
-              onChange={(e) => setLocationQuery(e.target.value)}
-              className="w-full pl-10 pr-8 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500/60 transition-all"
-            />
-          </div>
-
-          {/* Sort Selector */}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none focus:border-blue-500/60"
-          >
-            <option value="match">Sort: PPE Match Score</option>
-            <option value="date">Sort: Most Recent</option>
-            <option value="salary">Sort: Salary (High to Low)</option>
-            <option value="company">Sort: Company Name</option>
-          </select>
-
-          {/* Filter Toggle */}
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              showFilters ? 'bg-blue-600/20 border-blue-500/50 text-blue-400' : 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white'
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm border ${
+              showFilters 
+                ? 'bg-primary text-primary-foreground border-primary/20' 
+                : 'bg-surface-elevated text-foreground hover:bg-muted border-border'
             }`}
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>Filters</span>
           </button>
         </div>
-
-        {/* Semantic Query Expansion Badge Bar */}
-        {expandedTerms.length > 1 && (
-          <div className="flex items-center gap-2 text-xs pt-1 flex-wrap">
-            <span className="text-[11px] font-mono text-purple-400 font-bold flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-purple-400" />
-              AI Semantic Expansion:
-            </span>
-            {expandedTerms.map((term) => (
-              <span key={term} className="px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-300 text-[10px] font-mono border border-purple-500/20">
-                {term}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Recent Search Chips */}
-        {recentSearches.length > 0 && (
-          <div className="flex items-center gap-2 pt-1 flex-wrap text-xs text-slate-400">
-            <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">Recent Searches:</span>
-            {recentSearches.map((term) => (
-              <button
-                key={term}
-                onClick={() => handleSearchExecute(term)}
-                className="px-2.5 py-1 rounded-lg bg-slate-800/50 hover:bg-slate-800 text-slate-300 text-[11px] font-medium border border-slate-700/40 transition-all"
-              >
-                {term}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* Expanded Filter Panel */}
+      {/* Semantic Expansion Badges */}
+      {expandedTerms.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-primary/5 border border-primary/20 shadow-[0_0_15px_rgba(170,59,255,0.05)]">
+          <Sparkles className="w-4 h-4 text-primary ml-1" />
+          <span className="text-xs font-bold text-foreground">AI Expanded Search:</span>
+          {expandedTerms.map(term => (
+            <span key={term} className="px-2 py-1 rounded-md bg-background border border-border text-[10px] font-mono text-muted-foreground font-medium shadow-sm">
+              {term}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Main Search Bar */}
+      <div className="flex flex-col md:flex-row gap-3 relative z-20">
+        <div className="flex-1 relative group">
+          <Search className="w-5 h-5 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2 group-focus-within:text-primary transition-colors" />
+          <input
+            type="text"
+            placeholder="Search roles, companies, or skills..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearchExecute(searchQuery)}
+            className="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-surface-elevated border border-border text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm placeholder:text-muted-foreground"
+          />
+          {searchQuery && (
+            <button onClick={() => { setSearchQuery(''); setSuggestions([]); }} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* Search Suggestions Dropdown */}
+          {(suggestions.length > 0 || (searchQuery.length === 0 && recentSearches.length > 0)) && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-surface backdrop-blur-xl border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+              {suggestions.length > 0 ? (
+                <div className="p-2">
+                  <div className="px-3 py-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Suggestions</div>
+                  {suggestions.map((s, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleSearchExecute(s)}
+                      className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-muted text-sm text-foreground flex items-center gap-3 transition-colors"
+                    >
+                      <Search className="w-3.5 h-3.5 text-muted-foreground" /> {s}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-2">
+                  <div className="px-3 py-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Recent Searches</div>
+                  {recentSearches.map((s, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleSearchExecute(s)}
+                      className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-muted text-sm text-foreground flex items-center gap-3 transition-colors"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground" /> {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="w-full md:w-64 relative group">
+          <Compass className="w-5 h-5 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2 group-focus-within:text-primary transition-colors" />
+          <input
+            type="text"
+            placeholder="City, State, or Remote"
+            value={locationQuery}
+            onChange={(e) => setLocationQuery(e.target.value)}
+            className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-surface-elevated border border-border text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm placeholder:text-muted-foreground"
+          />
+        </div>
+
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortOption)}
+          className="w-full md:w-48 px-4 py-3.5 rounded-2xl bg-surface-elevated border border-border text-foreground text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-sm cursor-pointer hover:bg-muted transition-colors appearance-none"
+        >
+          <option value="match">Sort by Match Score</option>
+          <option value="date">Sort by Latest</option>
+          <option value="salary">Sort by Salary</option>
+          <option value="company">Sort by Company</option>
+        </select>
+      </div>
+
+      {/* Advanced Filters Drawer */}
       {showFilters && (
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 animate-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 text-blue-400" />
+        <div className="p-6 rounded-3xl glass-surface border border-border space-y-6 animate-in slide-in-from-top-2 duration-300 shadow-lg relative overflow-hidden">
+          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+          <div className="flex items-center justify-between border-b border-border/50 pb-4">
+            <h4 className="text-sm font-bold text-foreground font-heading flex items-center gap-2">
+              <Filter className="w-4 h-4 text-primary" />
               Advanced Job Filters
             </h4>
-            <button onClick={clearAllFilters} className="text-xs text-blue-400 hover:underline font-medium">
+            <button onClick={clearAllFilters} className="text-xs text-muted-foreground hover:text-foreground font-bold underline transition-colors">
               Reset All Filters
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
             {/* Work Mode */}
-            <div className="space-y-1.5">
-              <label className="font-semibold text-slate-300">Work Mode</label>
-              <div className="flex flex-wrap gap-1.5">
+            <div className="space-y-3">
+              <label className="font-bold text-muted-foreground text-[10px] uppercase tracking-widest">Work Mode</label>
+              <div className="flex flex-wrap gap-2">
                 {[
                   { label: 'All', value: undefined },
                   { label: 'Remote', value: 'REMOTE' },
@@ -295,10 +268,10 @@ export const JobsHomePage: React.FC = () => {
                   <button
                     key={mode.label}
                     onClick={() => setWorkMode(mode.value)}
-                    className={`px-3 py-1.5 rounded-xl border font-medium transition-all ${
+                    className={`px-4 py-2 rounded-xl border font-bold transition-all text-xs shadow-sm ${
                       workMode === mode.value
-                        ? 'bg-blue-600/20 border-blue-500/50 text-blue-400'
-                        : 'border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-primary text-primary-foreground border-primary/20 hover:bg-primary/90'
+                        : 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted'
                     }`}
                   >
                     {mode.label}
@@ -308,9 +281,9 @@ export const JobsHomePage: React.FC = () => {
             </div>
 
             {/* Employment Type */}
-            <div className="space-y-1.5">
-              <label className="font-semibold text-slate-300">Employment Type</label>
-              <div className="flex flex-wrap gap-1.5">
+            <div className="space-y-3">
+              <label className="font-bold text-muted-foreground text-[10px] uppercase tracking-widest">Employment Type</label>
+              <div className="flex flex-wrap gap-2">
                 {[
                   { label: 'All', value: undefined },
                   { label: 'Full Time', value: 'FULL_TIME' },
@@ -320,10 +293,10 @@ export const JobsHomePage: React.FC = () => {
                   <button
                     key={type.label}
                     onClick={() => setEmploymentType(type.value)}
-                    className={`px-3 py-1.5 rounded-xl border font-medium transition-all ${
+                    className={`px-4 py-2 rounded-xl border font-bold transition-all text-xs shadow-sm ${
                       employmentType === type.value
-                        ? 'bg-blue-600/20 border-blue-500/50 text-blue-400'
-                        : 'border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-primary text-primary-foreground border-primary/20 hover:bg-primary/90'
+                        : 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted'
                     }`}
                   >
                     {type.label}
@@ -333,9 +306,9 @@ export const JobsHomePage: React.FC = () => {
             </div>
 
             {/* Experience Level */}
-            <div className="space-y-1.5">
-              <label className="font-semibold text-slate-300">Experience Level</label>
-              <div className="flex flex-wrap gap-1.5">
+            <div className="space-y-3">
+              <label className="font-bold text-muted-foreground text-[10px] uppercase tracking-widest">Experience Level</label>
+              <div className="flex flex-wrap gap-2">
                 {[
                   { label: 'All', value: undefined },
                   { label: 'Entry / Intern', value: 'ENTRY' },
@@ -345,10 +318,10 @@ export const JobsHomePage: React.FC = () => {
                   <button
                     key={exp.label}
                     onClick={() => setExperienceLevel(exp.value)}
-                    className={`px-3 py-1.5 rounded-xl border font-medium transition-all ${
+                    className={`px-4 py-2 rounded-xl border font-bold transition-all text-xs shadow-sm ${
                       experienceLevel === exp.value
-                        ? 'bg-blue-600/20 border-blue-500/50 text-blue-400'
-                        : 'border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-primary text-primary-foreground border-primary/20 hover:bg-primary/90'
+                        : 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted'
                     }`}
                   >
                     {exp.label}
@@ -362,32 +335,33 @@ export const JobsHomePage: React.FC = () => {
 
       {/* Metrics Modal */}
       {showMetrics && metrics && (
-        <div className="p-5 rounded-2xl bg-slate-900 border border-emerald-500/30 space-y-3 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-slate-100 text-sm flex items-center gap-2">
-              <Activity className="w-4 h-4 text-emerald-400" />
-              Real-Time Discovery Observability Metrics
+        <div className="p-6 rounded-3xl glass-surface border border-emerald-500/30 space-y-4 animate-in fade-in duration-300 shadow-[0_0_30px_rgba(16,185,129,0.05)] relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/5 to-transparent pointer-events-none" />
+          <div className="flex items-center justify-between relative z-10">
+            <h3 className="font-bold text-foreground text-sm flex items-center gap-2 font-heading">
+              <Activity className="w-5 h-5 text-emerald-500" />
+              Real-Time Discovery Observability
             </h3>
-            <button onClick={() => setShowMetrics(false)} className="text-slate-500 hover:text-slate-300">
+            <button onClick={() => setShowMetrics(false)} className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 block">Avg Latency</span>
-              <span className="text-lg font-mono font-bold text-emerald-400">{metrics.averageSearchLatencyMs} ms</span>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm relative z-10">
+            <div className="p-4 rounded-2xl bg-background border border-border">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-1">Avg Latency</span>
+              <span className="text-xl font-mono font-bold text-emerald-500">{metrics.averageSearchLatencyMs} ms</span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 block">Cache Hit Rate</span>
-              <span className="text-lg font-mono font-bold text-blue-400">{metrics.cacheHitRatePercentage}%</span>
+            <div className="p-4 rounded-2xl bg-background border border-border">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-1">Cache Hit Rate</span>
+              <span className="text-xl font-mono font-bold text-primary">{metrics.cacheHitRatePercentage}%</span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 block">Total Jobs Indexed</span>
-              <span className="text-lg font-mono font-bold text-purple-400">{metrics.totalJobsIndexed}</span>
+            <div className="p-4 rounded-2xl bg-background border border-border">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-1">Total Indexed</span>
+              <span className="text-xl font-mono font-bold text-purple-500">{metrics.totalJobsIndexed}</span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 block">Expired Jobs Purged</span>
-              <span className="text-lg font-mono font-bold text-amber-400">{metrics.expiredJobsRemoved}</span>
+            <div className="p-4 rounded-2xl bg-background border border-border">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-1">Expired Purged</span>
+              <span className="text-xl font-mono font-bold text-amber-500">{metrics.expiredJobsRemoved}</span>
             </div>
           </div>
         </div>
@@ -402,13 +376,13 @@ export const JobsHomePage: React.FC = () => {
           title="No live positions match query"
           description="Try broadening search keywords or resetting active filters."
           action={
-            <button onClick={clearAllFilters} className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500 transition-all">
+            <button onClick={clearAllFilters} className="px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold shadow-md hover:shadow-primary/20 hover:scale-105 transition-all">
               Clear All Filters
             </button>
           }
         />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {jobs.map((job) => (
               <JobCard key={job.id} job={job} onRefresh={fetchJobs} />
@@ -417,21 +391,23 @@ export const JobsHomePage: React.FC = () => {
 
           {/* Pagination Controls */}
           {totalJobs > 12 && (
-            <div className="flex items-center justify-between pt-4 border-t border-slate-800 text-xs text-slate-400">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-border/50 text-sm font-medium text-muted-foreground">
               <span>Showing {jobs.length} of {totalJobs} jobs</span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3 bg-surface-elevated p-1.5 rounded-2xl border border-border shadow-sm">
                 <button
                   disabled={page <= 1}
                   onClick={() => setPage(page - 1)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 disabled:opacity-40 hover:bg-slate-800"
+                  className="px-4 py-2 rounded-xl text-foreground disabled:text-muted-foreground disabled:opacity-50 hover:bg-muted transition-colors font-bold"
                 >
                   Previous
                 </button>
-                <span className="px-3 py-1.5 font-mono text-slate-200">Page {page}</span>
+                <span className="px-3 py-1 font-mono font-bold text-foreground bg-background rounded-lg border border-border">
+                  {page}
+                </span>
                 <button
                   disabled={page * 12 >= totalJobs}
                   onClick={() => setPage(page + 1)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 disabled:opacity-40 hover:bg-slate-800"
+                  className="px-4 py-2 rounded-xl text-foreground disabled:text-muted-foreground disabled:opacity-50 hover:bg-muted transition-colors font-bold"
                 >
                   Next
                 </button>

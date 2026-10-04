@@ -9,6 +9,7 @@ import { technicalPrompt } from '../prompts/technical.prompt';
 import { leadershipPrompt } from '../prompts/leadership.prompt';
 import { shortenPrompt } from '../prompts/shorten.prompt';
 import { getAIProvider } from '../providers/ai-provider.factory';
+import { aiChainService } from './ai-chain.service';
 export class AIService {
   private stats = {
     cacheHitCount: 0,
@@ -39,8 +40,6 @@ export class AIService {
     type: 'bullet' | 'summary' | 'project' | 'achievement' = 'bullet',
     userId?: string
   ): Promise<string> {
-    const provider = getAIProvider();
-
     // Cache lookup
     let hash = '';
     try {
@@ -69,7 +68,8 @@ export class AIService {
       if (!limitResult.allowed) {
         const error = new Error('Daily AI quota temporarily exhausted. Please try again tomorrow or upgrade your API plan.');
         (error as any).statusCode = 429;
-        (error as any).isDailyLimit = true;
+        (error as any).code = 'AI_APP_DAILY_LIMIT_EXCEEDED';
+        (error as any).isApplicationLimit = true;
         throw error;
       }
     }
@@ -111,7 +111,10 @@ export class AIService {
       try {
         const startTime = Date.now();
         
-        const rawText = await provider.generateText(prompt, { maxTokens: limit, temperature: 0.2 });
+        const { data: rawText } = await aiChainService.execute(
+          (provider) => provider.generateText(prompt, { maxTokens: limit, temperature: 0.2 }),
+          { context: 'ai.improve-bullet' }
+        );
 
         const responseTime = Date.now() - startTime;
         this.stats.totalResponseTimeMs += responseTime;

@@ -7,6 +7,7 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/context', personalizationController.getContext);
+router.put('/context', personalizationController.updateContext);
 router.get('/dashboard', personalizationController.getDashboard);
 router.post('/recalculate', personalizationController.recalculate);
 

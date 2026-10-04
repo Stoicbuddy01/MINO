@@ -17,12 +17,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
       (req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.split(' ')[1] : undefined);
 
     if (!token) {
-      // Fallback for development/testing guest user
-      req.user = {
-        userId: 'default_candidate',
-        email: 'guest@platform.ai',
-      };
-      return next();
+      return sendError(res, 'UNAUTHORIZED', 'Authentication is required', 401);
     }
 
     try {
@@ -35,25 +30,15 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
           email: payload.email,
         };
       } else {
-        req.user = {
-          userId: 'default_candidate',
-          email: 'guest@platform.ai',
-        };
+        return sendError(res, 'UNAUTHORIZED', 'Session is no longer valid', 401);
       }
     } catch {
-      req.user = {
-        userId: 'default_candidate',
-        email: 'guest@platform.ai',
-      };
+      return sendError(res, 'UNAUTHORIZED', 'Invalid or expired session', 401);
     }
 
     next();
   } catch (error) {
-    req.user = {
-      userId: 'default_candidate',
-      email: 'guest@platform.ai',
-    };
-    next();
+    return sendError(res, 'UNAUTHORIZED', 'Authentication failed', 401);
   }
 };
 
@@ -80,13 +65,6 @@ export const optionalAuth = async (req: AuthRequest, res: Response, next: NextFu
     }
   } catch {
     // Silent fail for optional auth
-  }
-
-  if (!req.user) {
-    req.user = {
-      userId: 'default_candidate',
-      email: 'guest@platform.ai',
-    };
   }
 
   next();

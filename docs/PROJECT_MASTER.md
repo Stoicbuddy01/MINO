@@ -89,7 +89,7 @@ The frontend is a single-page application built on React, Vite, and TypeScript.
 The backend is built with Express and TypeScript. It enforces environment safety, connects to MongoDB via Mongoose connection pooling, and separates controllers, services, and routes.
 
 ### Startup Pipeline
-1. Load and validate environment variables via `/backend/src/config/env.ts` (throwing immediate exceptions for missing configurations like `MONGODB_URI` or `GROQ_API_KEY`).
+1. Load and validate environment variables via `/backend/src/config/env.ts` (throwing immediate exceptions for missing configurations like `MONGODB_URI` or `GROQ_API_KEYS`).
 2. Connect to MongoDB using connection pooling.
 3. Set up the Express application with security middleware:
    * **Helmet**: Sets secure HTTP response headers (CSP, X-Frame-Options).
@@ -240,7 +240,7 @@ interface IAtsReport extends Document {
   }>;
   isStale: boolean;                    // Set to true if Resume is updated after analysis
   analysisProvider: string;            // 'local' or 'groq'
-  analysisModel?: string;              // Model name e.g. 'llama-3.3-70b-versatile'
+  analysisModel?: string;              // Model name e.g. 'openai/gpt-oss-20b'
   generatedAt: Date;
 }
 ```
@@ -429,7 +429,7 @@ The ATS analysis system uses **Groq** as its primary parser. It employs fallback
 ```
 
 ### Groq Integration Details
-* **Model**: `llama-3.3-70b-versatile`
+* **Model**: `openai/gpt-oss-20b`
 * **JSON Output**: Uses Groq's native `{ type: 'json_object' }` response format to ensure valid JSON structure.
 * **Validation & Retry**: Validated by `AtsResponseValidator`. If Groq fails validation or returns empty annotations, the service retries once with a lower temperature (0.1). If it fails again, it falls back to the local analyzer.
 
@@ -553,7 +553,7 @@ The following milestones are implemented and verified:
 3. **Resume CRUD**: Standard endpoints for managing resumes.
 4. **Isolated Resume Parser**: PDF and DOCX structural parsing pipeline with confidence scoring.
 5. **AI Bullet Refactor**: Multi-mode optimizations, validation, formatting, and suggestion caching.
-6. **ATS Scoring Engine**: Groq analyzer using `llama-3.3-70b-versatile` with local analyzer fallback.
+6. **ATS Scoring Engine**: Groq analyzer using `openai/gpt-oss-20b` with local analyzer fallback.
 7. **ATS Guided Editor UI**: Interactive input highlighting and issue navigation panels.
 8. **Resume Tailoring V1**: Side-by-side comparison cards for reviewing and applying tailored suggestions.
 9. **Dynamic Skill Discovery**: Keyword matching, dynamic technology extraction, and promotion suggestion engine.

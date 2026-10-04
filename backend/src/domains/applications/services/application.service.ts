@@ -1,15 +1,43 @@
 import type { ApplicationAggregate, ApplicationState, ApplicationNoteItem, ApplicationTaskItem } from '../types/application.types';
+import { ApplicationModel } from '../models/application.model';
 import { offerService } from '../../offers/services/offer.service';
+import { logger } from '@shared/logger';
 
 const memoryStore = new Map<string, ApplicationAggregate[]>();
 
 export class ApplicationService {
   public async listCandidateApplications(candidateId: string): Promise<ApplicationAggregate[]> {
+    try {
+      const docs = await ApplicationModel.find({ candidateId }).sort({ updatedAt: -1 }).lean();
+      if (docs && docs.length > 0) {
+        const apps = docs.map((d: any) => ({
+          ...d,
+          id: d.id || d._id?.toString(),
+        })) as ApplicationAggregate[];
+        memoryStore.set(candidateId, apps);
+        return apps;
+      }
+    } catch (err: any) {
+      logger.warn('[ApplicationService] Failed to query Mongo applications, falling back to memory store', err.message);
+    }
     return memoryStore.get(candidateId) || [];
   }
 
-  public async getApplicationById(applicationId: string): Promise<ApplicationAggregate | null> {
-    for (const apps of memoryStore.values()) {
+  public async getApplicationById(applicationId: string, candidateId?: string): Promise<ApplicationAggregate | null> {
+    try {
+      const doc = await ApplicationModel.findOne(candidateId ? { id: applicationId, candidateId } : { id: applicationId }).lean();
+      if (doc) {
+        return {
+          ...(doc as any),
+          id: (doc as any).id || (doc as any)._id?.toString(),
+        } as ApplicationAggregate;
+      }
+    } catch (err: any) {
+      logger.warn('[ApplicationService] Failed to get Mongo application by ID, falling back to memory store', err.message);
+    }
+
+    const candidateLists = candidateId ? [memoryStore.get(candidateId) || []] : memoryStore.values();
+    for (const apps of candidateLists) {
       const found = apps.find((a) => a.id === applicationId);
       if (found) return found;
     }
@@ -30,15 +58,16 @@ export class ApplicationService {
     const existing = list.find((a) => a.jobId === jobId);
     if (existing) {
       if (initialState !== existing.currentState) {
-        await this.transitionState(existing.id, initialState, `State updated to ${initialState}`);
+        await this.transitionState(existing.id, initialState, `State updated to ${initialState}`, candidateId);
       }
       return existing;
     }
 
     const now = new Date().toISOString();
+    const appId = `app_${Date.now()}`;
 
     const newApp: ApplicationAggregate = {
-      id: `app_${Date.now()}`,
+      id: appId,
       candidateId,
       jobId,
       companyName,
@@ -66,6 +95,12 @@ export class ApplicationService {
       updatedAt: now,
     };
 
+    try {
+      await ApplicationModel.create(newApp);
+    } catch (err: any) {
+      logger.warn('[ApplicationService] Failed to save application in MongoDB, saved in memory', err.message);
+    }
+
     list.push(newApp);
     memoryStore.set(candidateId, list);
     return newApp;
@@ -74,12 +109,54 @@ export class ApplicationService {
   public async transitionState(
     applicationId: string,
     nextState: ApplicationState,
-    notes?: string
+    notes?: string,
+    candidateId?: string
   ): Promise<ApplicationAggregate | null> {
-    for (const [_, apps] of memoryStore.entries()) {
+    const now = new Date().toISOString();
+
+    try {
+      const doc = await ApplicationModel.findOne(candidateId ? { id: applicationId, candidateId } : { id: applicationId });
+      if (doc) {
+        doc.currentState = nextState;
+        doc.updatedAt = now;
+        if (nextState === 'APPLIED' && !doc.appliedAt) {
+          doc.appliedAt = now;
+        }
+        doc.timeline.push({
+          id: `tl_${Date.now()}`,
+          state: nextState,
+          title: `State changed to ${nextState}`,
+          description: notes || `Transitioned application state to ${nextState}`,
+          timestamp: now,
+          actor: 'CANDIDATE',
+        });
+        doc.markModified('timeline');
+        await doc.save();
+
+        if (nextState === 'OFFER_RECEIVED') {
+          offerService.createOffer({
+            applicationId: doc.id,
+            companyName: doc.companyName,
+            roleTitle: doc.jobTitle,
+            baseSalary: 150000,
+            annualBonus: 15000,
+            signingBonus: 10000,
+            joiningBonus: 5000,
+            equityAnnualValue: 20000,
+          }).catch(() => { });
+        }
+
+        const appObj = doc.toObject() as any;
+        return { ...appObj, id: appObj.id || appObj._id?.toString() } as ApplicationAggregate;
+      }
+    } catch (err: any) {
+      logger.warn('[ApplicationService] Failed to transition Mongo application state, attempting memory store', err.message);
+    }
+
+    const candidateLists = candidateId ? [[candidateId, memoryStore.get(candidateId) || []] as const] : memoryStore.entries();
+    for (const [_, apps] of candidateLists) {
       const app = apps.find((a) => a.id === applicationId);
       if (app) {
-        const now = new Date().toISOString();
         app.currentState = nextState;
         app.updatedAt = now;
 
@@ -117,13 +194,9 @@ export class ApplicationService {
   public async addNote(
     applicationId: string,
     author: 'CANDIDATE' | 'RECRUITER',
-    content: string
+    content: string,
+    candidateId?: string
   ): Promise<ApplicationAggregate | null> {
-    const app = await this.getApplicationById(applicationId);
-    if (!app) return null;
-
-    if (!app.notes) app.notes = [];
-
     const noteItem: ApplicationNoteItem = {
       id: `note_${Date.now()}`,
       author,
@@ -131,6 +204,25 @@ export class ApplicationService {
       createdAt: new Date().toISOString(),
     };
 
+    try {
+      const doc = await ApplicationModel.findOne(candidateId ? { id: applicationId, candidateId } : { id: applicationId });
+      if (doc) {
+        if (!doc.notes) doc.notes = [];
+        doc.notes.push(noteItem as any);
+        doc.updatedAt = new Date().toISOString();
+        doc.markModified('notes');
+        await doc.save();
+        const appObj = doc.toObject() as any;
+        return { ...appObj, id: appObj.id || appObj._id?.toString() } as ApplicationAggregate;
+      }
+    } catch (err: any) {
+      logger.warn('[ApplicationService] Failed to add note in Mongo', err.message);
+    }
+
+    const app = await this.getApplicationById(applicationId, candidateId);
+    if (!app) return null;
+
+    if (!app.notes) app.notes = [];
     app.notes.push(noteItem);
     app.updatedAt = new Date().toISOString();
 
@@ -141,13 +233,9 @@ export class ApplicationService {
     applicationId: string,
     title: string,
     priority: 'HIGH' | 'MEDIUM' | 'LOW' = 'MEDIUM',
-    dueDate?: string
+    dueDate?: string,
+    candidateId?: string
   ): Promise<ApplicationAggregate | null> {
-    const app = await this.getApplicationById(applicationId);
-    if (!app) return null;
-
-    if (!app.tasks) app.tasks = [];
-
     const taskItem: ApplicationTaskItem = {
       id: `task_${Date.now()}`,
       title,
@@ -157,6 +245,25 @@ export class ApplicationService {
       createdAt: new Date().toISOString(),
     };
 
+    try {
+      const doc = await ApplicationModel.findOne(candidateId ? { id: applicationId, candidateId } : { id: applicationId });
+      if (doc) {
+        if (!doc.tasks) doc.tasks = [];
+        doc.tasks.push(taskItem as any);
+        doc.updatedAt = new Date().toISOString();
+        doc.markModified('tasks');
+        await doc.save();
+        const appObj = doc.toObject() as any;
+        return { ...appObj, id: appObj.id || appObj._id?.toString() } as ApplicationAggregate;
+      }
+    } catch (err: any) {
+      logger.warn('[ApplicationService] Failed to add task in Mongo', err.message);
+    }
+
+    const app = await this.getApplicationById(applicationId, candidateId);
+    if (!app) return null;
+
+    if (!app.tasks) app.tasks = [];
     app.tasks.push(taskItem);
     app.updatedAt = new Date().toISOString();
 
@@ -165,9 +272,27 @@ export class ApplicationService {
 
   public async toggleTaskCompletion(
     applicationId: string,
-    taskId: string
+    taskId: string,
+    candidateId?: string
   ): Promise<ApplicationAggregate | null> {
-    const app = await this.getApplicationById(applicationId);
+    try {
+      const doc = await ApplicationModel.findOne(candidateId ? { id: applicationId, candidateId } : { id: applicationId });
+      if (doc && doc.tasks) {
+        const task = (doc.tasks as any[]).find((t) => t.id === taskId);
+        if (task) {
+          task.completed = !task.completed;
+          doc.updatedAt = new Date().toISOString();
+          doc.markModified('tasks');
+          await doc.save();
+          const appObj = doc.toObject() as any;
+          return { ...appObj, id: appObj.id || appObj._id?.toString() } as ApplicationAggregate;
+        }
+      }
+    } catch (err: any) {
+      logger.warn('[ApplicationService] Failed to toggle task completion in Mongo', err.message);
+    }
+
+    const app = await this.getApplicationById(applicationId, candidateId);
     if (!app || !app.tasks) return null;
 
     const task = app.tasks.find((t) => t.id === taskId);

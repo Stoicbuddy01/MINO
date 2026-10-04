@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Sparkles, User, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Sparkles } from 'lucide-react';
 import { useParams, Link } from 'react-router-dom';
 import { PipelineStageColumn } from '../components/PipelineStageColumn';
 import axios from 'axios';

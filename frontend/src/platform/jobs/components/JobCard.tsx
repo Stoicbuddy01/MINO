@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, MapPin, DollarSign, Bookmark, ArrowRight, CheckCircle, Zap, ExternalLink, Sparkles, AlertCircle } from 'lucide-react';
+import { Building2, MapPin, DollarSign, Bookmark, ExternalLink, Sparkles, CheckCircle2 } from 'lucide-react';
 import { api } from '@services/api';
 
 interface JobCardProps {
@@ -11,7 +11,6 @@ interface JobCardProps {
 export const JobCard: React.FC<JobCardProps> = ({ job, onRefresh }) => {
   const [isSaving, setIsSaving] = React.useState(false);
   const [isApplying, setIsApplying] = React.useState(false);
-  const [isAutoApplying, setIsAutoApplying] = React.useState(false);
   const [imgError, setImgError] = React.useState(false);
 
   const isSaved = job.applicationStatus === 'SAVED';
@@ -31,174 +30,133 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onRefresh }) => {
     }
   };
 
-  const handleApply = async (e: React.MouseEvent) => {
+  const handleViewJob = (e: React.MouseEvent) => {
     e.preventDefault();
-
     const targetUrl = job.applyUrl && job.applyUrl.startsWith('http')
       ? job.applyUrl
       : `https://www.google.com/search?q=${encodeURIComponent(`apply ${job.companyName} ${job.roleTitle} job`)}`;
 
     window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  };
 
+  const handleMarkApplied = async (e: React.MouseEvent) => {
+    e.preventDefault();
     try {
       setIsApplying(true);
       await api.post(`/jobs-v2/${job.id}/apply`);
       if (onRefresh) onRefresh();
     } catch (err) {
-      console.error('Error applying job:', err);
+      console.error('Error marking job as applied:', err);
     } finally {
       setIsApplying(false);
-    }
-  };
-
-  const handleAutoApply = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    try {
-      setIsAutoApplying(true);
-      await api.post(`/jobs-v2/${job.id}/auto-apply`);
-      alert('Job queued in Auto-Apply pipeline!');
-      if (onRefresh) onRefresh();
-    } catch (err) {
-      console.error('Error triggering auto apply:', err);
-    } finally {
-      setIsAutoApplying(false);
     }
   };
 
   const logoSrc = job.companyLogo || job.logoUrl;
 
   return (
-    <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-blue-500/40 transition-all flex flex-col justify-between gap-4 group hover:shadow-xl hover:shadow-blue-500/5">
-      <div className="space-y-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700/60 overflow-hidden flex items-center justify-center text-blue-400 font-bold flex-shrink-0">
+    <div className="p-5 rounded-2xl glass-surface border border-border hover:border-primary/50 transition-all flex flex-col justify-between group h-full shadow-sm hover:shadow-lg hover:shadow-primary/5 relative overflow-hidden">
+      <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[24px] rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+      
+      <div className="relative z-10">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shrink-0 overflow-hidden group-hover:border-primary/30 transition-colors">
               {logoSrc && !imgError ? (
                 <img
                   src={logoSrc}
                   alt={job.companyName}
+                  className="w-full h-full object-cover"
                   onError={() => setImgError(true)}
-                  className="w-full h-full object-contain p-1"
                 />
               ) : (
-                <Building2 className="w-5 h-5 text-slate-400" />
+                <Building2 className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
               )}
             </div>
             <div>
-              <h3 className="font-bold text-slate-100 text-base group-hover:text-blue-400 transition-colors line-clamp-1">
-                {job.roleTitle}
-              </h3>
-              <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                <span className="font-semibold text-slate-300">{job.companyName}</span>
-                {job.sourceProvider && (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] text-blue-400 font-mono border border-slate-700/50">
-                    {job.sourceProvider}
-                  </span>
-                )}
-              </div>
+              <Link to={`/jobs/${job.id}`} className="block">
+                <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1 font-heading">
+                  {job.roleTitle}
+                </h3>
+              </Link>
+              <p className="text-sm text-muted-foreground font-medium mt-0.5">{job.companyName}</p>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            {job.matchScore && (
-              <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-[11px] font-mono font-bold border border-emerald-500/20 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-emerald-400" />
-                {job.matchScore}%
-              </span>
-            )}
-            <button
-              onClick={handleToggleSave}
-              disabled={isSaving}
-              className={`p-2 rounded-xl border transition-all ${
-                isSaved
-                  ? 'bg-blue-600/20 border-blue-500/40 text-blue-400'
-                  : 'bg-slate-800/60 border-slate-700/60 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-              }`}
-              title={isSaved ? 'Unsave Job' : 'Save Job'}
-            >
-              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-blue-400 text-blue-400' : ''}`} />
-            </button>
-          </div>
+          
+          <button
+            onClick={handleToggleSave}
+            disabled={isSaving}
+            className={`p-2 rounded-xl transition-all border ${isSaved ? 'bg-primary/10 text-primary border-primary/20' : 'bg-surface-elevated text-muted-foreground border-transparent hover:text-foreground hover:bg-muted hover:border-border'}`}
+            title={isSaved ? "Unsave Job" : "Save Job"}
+          >
+            <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-primary' : ''} ${isSaving ? 'animate-pulse' : ''}`} />
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 pt-1">
-          <span className="flex items-center gap-1 bg-slate-800/40 px-2.5 py-1 rounded-lg border border-slate-800">
-            <MapPin className="w-3.5 h-3.5 text-slate-400" />
-            {job.location}
-          </span>
+        <div className="flex flex-wrap gap-2 mt-4">
+          {job.matchScore && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-mono font-bold shadow-sm">
+              <Sparkles className="w-3 h-3" />
+              {job.matchScore}% Match
+            </span>
+          )}
+          {job.location && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-elevated text-muted-foreground border border-border text-[10px] font-bold uppercase tracking-wider">
+              <MapPin className="w-3 h-3" />
+              {job.location}
+            </span>
+          )}
           {job.salaryRange && (
-            <span className="flex items-center gap-1 text-emerald-400 font-medium bg-emerald-500/5 px-2.5 py-1 rounded-lg border border-emerald-500/10">
-              <DollarSign className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-elevated text-muted-foreground border border-border text-[10px] font-bold uppercase tracking-wider">
+              <DollarSign className="w-3 h-3" />
               {job.salaryRange}
             </span>
           )}
-          {job.workMode && (
-            <span className="px-2 py-0.5 rounded-full bg-slate-800/80 text-[10px] font-mono text-purple-400 border border-slate-700">
-              {job.workMode}
-            </span>
-          )}
         </div>
 
-        <div className="space-y-1.5 pt-1">
-          <div className="flex flex-wrap gap-1.5">
-            {job.requiredSkills?.slice(0, 4).map((skill: string) => (
-              <span key={skill} className="px-2.5 py-1 rounded-lg bg-slate-800/60 text-slate-300 text-[11px] font-medium border border-slate-700/50">
+        {job.keySkills && job.keySkills.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {job.keySkills.slice(0, 3).map((skill: string, idx: number) => (
+              <span key={idx} className="px-2 py-0.5 rounded text-[10px] bg-background border border-border text-foreground font-medium">
                 {skill}
               </span>
             ))}
+            {job.keySkills.length > 3 && (
+              <span className="px-2 py-0.5 rounded text-[10px] bg-background border border-border text-muted-foreground font-medium">
+                +{job.keySkills.length - 3}
+              </span>
+            )}
           </div>
-
-          {job.missingSkills && job.missingSkills.length > 0 && (
-            <div className="flex items-center gap-1.5 text-[11px] text-amber-400/90 pt-0.5">
-              <AlertCircle className="w-3 h-3 flex-shrink-0 text-amber-400" />
-              <span className="truncate">Skill gap: {job.missingSkills.slice(0, 2).join(', ')}</span>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      <div className="flex items-center justify-between pt-4 border-t border-slate-800/80 gap-2">
-        <Link
-          to={`/jobs/${job.id}`}
-          className="text-xs font-semibold text-blue-400 hover:text-blue-300 flex items-center gap-1"
-        >
-          <span>View Details & Gap Analysis</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+      <div className="mt-5 pt-4 border-t border-border flex items-center justify-between relative z-10">
+        <span className="text-[10px] text-muted-foreground font-mono font-medium">
+          {job.postedDate ? new Date(job.postedDate).toLocaleDateString() : 'Recently'}
+        </span>
 
         <div className="flex items-center gap-2">
-          {job.autoApplyEligible && !isApplied && (
+          {!isApplied && (
             <button
-              onClick={handleAutoApply}
-              disabled={isAutoApplying}
-              className="px-3 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 font-bold text-xs border border-purple-500/30 transition-all flex items-center gap-1"
-              title="Queue for AI Auto Apply"
-            >
-              <Zap className="w-3.5 h-3.5 text-purple-400" />
-              {isAutoApplying ? 'Queuing...' : 'Auto Apply'}
-            </button>
-          )}
-
-          {isApplied ? (
-            <button
-              onClick={handleApply}
-              className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-bold flex items-center gap-1.5 transition-all"
-              title="Re-open Application Portal"
-            >
-              <CheckCircle className="w-3.5 h-3.5" />
-              <span>Applied</span>
-              <ExternalLink className="w-3 h-3 opacity-70" />
-            </button>
-          ) : (
-            <button
-              onClick={handleApply}
+              onClick={handleMarkApplied}
               disabled={isApplying}
-              className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5"
+              title="Mark as Applied"
+              className="p-2 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center bg-surface hover:bg-surface-elevated text-muted-foreground hover:text-primary border border-border hover:border-primary/30"
             >
-              <span>{isApplying ? 'Opening Portal...' : 'Apply'}</span>
-              <ExternalLink className="w-3 h-3 opacity-80" />
+              {isApplying ? <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
             </button>
           )}
+          
+          <button
+            onClick={handleViewJob}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 ${
+              isApplied 
+                ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' 
+                : 'bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-primary/20'
+            }`}
+          >
+            {isApplied ? 'View Job (Applied)' : 'View Job'} <ExternalLink className="w-3 h-3" />
+          </button>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Briefcase, ArrowLeft, GraduationCap, TrendingUp, CheckCircle2 } from 'lucide-react';
+import { Briefcase, ArrowLeft, GraduationCap, TrendingUp } from 'lucide-react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 
