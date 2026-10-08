@@ -5,13 +5,17 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsup",
     "start": "node dist/server.js",
+    "migrate:v2": "tsx scripts/migrate-v2.ts",
     "seed:dsa": "tsx src/domains/dsa/scripts/seed-dsa-problems.ts",
     "seed:companies": "tsx src/domains/dsa/scripts/seed-company-profiles.ts",
     "seed:roles": "tsx src/domains/dsa/scripts/seed-company-role-profiles.ts",
     "seed:dsa-all": "npm run seed:dsa && npm run seed:companies && npm run seed:roles",
-    "test": "echo \"Tests coming soon\""
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run test"
   },
   "keywords": [
     "resume",
@@ -30,6 +34,7 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.0",
     "groq-sdk": "^1.2.1",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
@@ -43,6 +48,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/agenda": "^3.0.2",
     "@types/bcrypt": "^6.0.0",
     "@types/cookie-parser": "^1.4.10",
@@ -50,9 +56,14 @@
     "@types/express": "^5.0.6",
     "@types/helmet": "^0.0.48",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/multer": "^2.1.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^25.9.1",
+    "eslint": "^10.12.0",
+    "globals": "^17.13.0",
+    "tsup": "^8.5.1",
     "tsx": "^4.22.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.71.1",
+    "vitest": "^5.0.3"
   }
 }
